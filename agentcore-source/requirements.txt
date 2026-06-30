@@ -1,0 +1,25 @@
+# AG-UI on Strands — VENDORED at vendor/ag_ui_strands/ (forked from
+# ag-ui-strands==0.1.9) with the STATE_SNAPSHOT merge fix in
+# tool_stream_event. Re-pin and drop the vendor once the upstream patch
+# lands. See vendor/ag_ui_strands/agent.py for the patch site.
+# ag-ui-protocol was previously a transitive dep via ag-ui-strands;
+# pin it explicitly now that we've dropped the parent package.
+ag-ui-protocol>=0.1.18
+fastapi==0.115.12
+uvicorn[standard]==0.34.0
+
+# Strands agent framework with OTEL
+strands-agents[otel]>=1.15.0
+
+# AWS SDK
+boto3
+botocore
+
+# ULID generation for template_id (uuid.uuid7 needs Python 3.13+; runtime is 3.12)
+python-ulid==3.0.0
+
+# AWS Distro for OpenTelemetry
+aws-opentelemetry-distro>=0.10.0
+
+# Logging
+structlog

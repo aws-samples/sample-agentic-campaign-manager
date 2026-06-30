@@ -1,0 +1,29 @@
+{
+  "name": "ai-email-marketing-system",
+  "version": "1.0.0",
+  "description": "AI-Powered Email Marketing System with multi-agent architecture",
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc -w",
+    "test": "jest",
+    "cdk": "cdk",
+    "deploy": "cdk deploy EmailMarketingInfra --require-approval never",
+    "destroy": "cdk destroy EmailMarketingInfra",
+    "synth": "cdk synth EmailMarketingInfra",
+    "diff": "cdk diff EmailMarketingInfra"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.5",
+    "@types/node": "20.6.3",
+    "aws-cdk": "^2.1126.0",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.1.1",
+    "typescript": "~5.2.2"
+  },
+  "dependencies": {
+    "@aws-cdk/aws-bedrock-agentcore-alpha": "2.259.0-alpha.0",
+    "aws-cdk-lib": "^2.259.0",
+    "constructs": "^10.0.0"
+  }
+}

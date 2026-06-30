@@ -1,0 +1,771 @@
+/* Auth header height — also referenced by the CopilotKit overrides at the
+ * bottom of this file. Keep in sync with AuthGate's header padding/font-size
+ * (6px vertical padding + 13px line-height ≈ 33px). */
+:root {
+  --header-height: 33px;
+}
+
+.page {
+  display: flex;
+  height: calc(100vh - var(--header-height));
+  overflow: hidden;
+}
+
+.app {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.chat-panel {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid #e5e7eb;
+  background: #ffffff;
+  min-height: 0;
+}
+
+.chat-panel > * {
+  flex: 1;
+  min-height: 0;
+}
+
+/* CopilotKit v2 overrides. Selectors here use v2's data-testids and the
+ * legacy copilotKit* class names that v2 still emits, NOT the cpk:* utility
+ * classes (those are escaped inside v2's stylesheet and brittle to target
+ * from outside). */
+
+/* v2's stock horizontal padding only applies inside [data-sidebar-chat] /
+ * [data-popup-chat] wrappers (see Tailwind variant cpk:[div[data-
+ * sidebar-chat]_&]:px-8 in the source). We render <CopilotChat> as a plain
+ * panel, so we add the padding ourselves on the host so chat content
+ * doesn't bump the right border. */
+.chat-panel [data-testid="copilot-chat"] {
+  padding-left: 16px;
+  padding-right: 16px;
+  padding-top: 16px;
+}
+
+/* User-message ROW (.copilotKitUserMessage is the row, not the bubble in
+ * v2). Add bottom margin so the next assistant message has breathing room
+ * underneath. */
+.copilotKitUserMessage {
+  margin-bottom: 0.85rem;
+}
+.copilotKitAssistantMessage {
+  margin-bottom: 0.85rem;
+}
+
+/* The actual user bubble inside the row — v2 stamps cpk:px-4 cpk:py-1.5
+ * (16px x / 6px y) which feels cramped on both axes. Bump padding so
+ * single-line messages aren't visually tight. The MessageRenderer is
+ * the only non-toolbar div child of the row in v2's output. */
+.copilotKitUserMessage > div:not([data-testid="copilot-user-toolbar"]) {
+  padding: 10px 16px !important;
+}
+
+/* Streaming dot (`copilot-loading-cursor`) is an 11px round pulse. v2
+ * places it inline at the cursor position, but in our layout it sometimes
+ * floats unaligned. Force it baseline-aligned with the surrounding text. */
+[data-testid="copilot-loading-cursor"] {
+  vertical-align: text-bottom !important;
+  margin-left: 4px !important;
+  display: inline-block !important;
+}
+
+/* Hide per-message toolbars (copy / thumbs / read-aloud) until step 6 wires
+ * up real feedback handlers. Scope by data-testid so the scroll-to-bottom
+ * button (which lives elsewhere) is unaffected. */
+[data-testid="copilot-assistant-toolbar"],
+[data-testid="copilot-user-toolbar"] {
+  display: none !important;
+}
+
+/* Style the scroll-to-bottom chevron button so it sits unobtrusively over
+ * the messages area. v2 already gives it round + shadow — we just shrink
+ * it so it doesn't dominate the panel. */
+[data-testid="copilot-scroll-to-bottom"] {
+  width: 28px !important;
+  height: 28px !important;
+  background: rgba(28, 28, 28, 0.75) !important;
+  color: #ffffff !important;
+}
+[data-testid="copilot-scroll-to-bottom"] svg {
+  color: #ffffff !important;
+  width: 14px !important;
+  height: 14px !important;
+}
+
+/* Streamdown CodeBlock — the v2 markdown renderer wraps fenced code in:
+ *   <div data-streamdown="code-block">                          (outer card)
+ *     <div data-streamdown="code-block-header"> language + buttons </div>
+ *     <pre>...</pre>                                            (highlighted)
+ *   </div>
+ * Three things go wrong with the stock styles in our chat panel:
+ *  1. The `cpk:prose` wrapper paints `<pre>` with a near-black background
+ *     (`--tw-prose-pre-bg`) — alien on our light chat surface.
+ *  2. The header uses `bg-muted/80` which the v2 token theme renders
+ *     near-black, so the copy/download icons read as "dark buttons" on a
+ *     dark strip floating above an even-darker code block.
+ *  3. The header's gap/padding leaves the toolbar visually detached from
+ *     the code. We want one continuous light card with a thin divider.
+ * Fixes: light card surface for the whole code-block wrapper, lighter
+ * header strip with subtle divider, and reset `pre` to inherit the card's
+ * background instead of prose's dark default. */
+[data-streamdown="code-block"] {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0 !important;
+  border-radius: 8px !important;
+  margin: 0.6rem 0 !important;
+}
+[data-streamdown="code-block-header"] {
+  background: #f1f5f9 !important;
+  color: #475569 !important;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 6px 10px !important;
+  font-size: 0.72rem !important;
+  /* Streamdown ships the header with `flex items-center justify-between`
+   * (Tailwind), but this project doesn't compile Tailwind so those
+   * classes are inert — without these explicit rules the language label
+   * and the button group stack vertically. */
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+}
+/* The right-side container that holds the copy/download buttons —
+ * streamdown gives it `flex items-center gap-2` (Tailwind, inert).
+ * Restore inline-row layout so the buttons sit side-by-side. */
+[data-streamdown="code-block-header"] > div {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+/* Buttons: lucide icons stroke with `currentColor` — but the SVG also
+ * gets `stroke="currentColor"` baked in as an ATTRIBUTE, which wins over
+ * inherited `color` from CSS. We force `stroke` directly on the svg
+ * (and its child paths/rects) to override the attribute. Light gray so
+ * the icons fade into the header until you hover. */
+[data-streamdown="code-block-copy-button"],
+[data-streamdown="code-block-download-button"] {
+  color: #94a3b8 !important;
+}
+[data-streamdown="code-block-copy-button"] svg,
+[data-streamdown="code-block-download-button"] svg,
+[data-streamdown="code-block-copy-button"] svg *,
+[data-streamdown="code-block-download-button"] svg * {
+  stroke: #94a3b8 !important;
+  color: #94a3b8 !important;
+  fill: none !important;
+}
+[data-streamdown="code-block-copy-button"]:hover,
+[data-streamdown="code-block-download-button"]:hover,
+[data-streamdown="code-block-copy-button"]:hover svg,
+[data-streamdown="code-block-download-button"]:hover svg,
+[data-streamdown="code-block-copy-button"]:hover svg *,
+[data-streamdown="code-block-download-button"]:hover svg * {
+  stroke: #475569 !important;
+  color: #475569 !important;
+}
+
+/* Streamdown table — layout + button styling.
+ * Streamdown ships its DOM with Tailwind utility classes
+ * (`flex items-center justify-end gap-1 my-4 flex-col space-y-2 ...`),
+ * but this project has no Tailwind compiler so those classes are inert.
+ * Without explicit CSS the toolbar collapses to default block layout
+ * (buttons stack vertically) and the icons render black because
+ * `text-muted-foreground` resolves to nothing. We rebuild the layout
+ * here. SQL/code blocks happened to work earlier only because we'd
+ * already overridden their specific selectors. */
+[data-streamdown="table-wrapper"] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+/* The toolbar div is the first child div of the outer table-wrapper —
+ * streamdown gives it `flex items-center justify-end gap-1` (Tailwind).
+ * Re-create that layout in plain CSS so the buttons sit on one row,
+ * right-aligned, above the table. */
+[data-streamdown="table-wrapper"] > div:first-child:not(.overflow-x-auto) {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+/* Each button is wrapped in `<div class="relative">` (Tailwind) — restore
+ * relative positioning so the dropdown menu (CSV/TSV/Markdown) anchors. */
+[data-streamdown="table-wrapper"] > div:first-child:not(.overflow-x-auto) > div {
+  position: relative;
+}
+/* Buttons themselves: same problem as code-block buttons — streamdown
+ * doesn't tag them with a `data-streamdown` attribute, so the rules
+ * above don't apply. Match by title prefix (which also covers the
+ * dropdown items "Copy table as CSV" / "Download table as Markdown"). */
+[data-streamdown="table-wrapper"] button[title^="Copy table"],
+[data-streamdown="table-wrapper"] button[title^="Download table"] {
+  color: #94a3b8 !important;
+  cursor: pointer;
+  padding: 0.25rem;
+  background: transparent;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+[data-streamdown="table-wrapper"] button[title^="Copy table"] svg,
+[data-streamdown="table-wrapper"] button[title^="Download table"] svg,
+[data-streamdown="table-wrapper"] button[title^="Copy table"] svg *,
+[data-streamdown="table-wrapper"] button[title^="Download table"] svg * {
+  stroke: #94a3b8 !important;
+  color: #94a3b8 !important;
+  fill: none !important;
+}
+[data-streamdown="table-wrapper"] button[title^="Copy table"]:hover,
+[data-streamdown="table-wrapper"] button[title^="Download table"]:hover,
+[data-streamdown="table-wrapper"] button[title^="Copy table"]:hover svg,
+[data-streamdown="table-wrapper"] button[title^="Download table"]:hover svg,
+[data-streamdown="table-wrapper"] button[title^="Copy table"]:hover svg *,
+[data-streamdown="table-wrapper"] button[title^="Download table"]:hover svg * {
+  stroke: #475569 !important;
+  color: #475569 !important;
+}
+/* Dropdown menu that appears on click (CSV / TSV / Markdown).
+ * Streamdown gives it `absolute top-full right-0 z-10 ...` (Tailwind),
+ * inert here. Restore positioning + a light card background so the
+ * options don't appear inline as plain text. */
+[data-streamdown="table-wrapper"] > div:first-child:not(.overflow-x-auto) > div > div {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 10;
+  margin-top: 0.25rem;
+  min-width: 120px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  overflow: hidden;
+}
+[data-streamdown="table-wrapper"] > div:first-child:not(.overflow-x-auto) > div > div > button {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  font-size: 0.85rem;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: #0f172a;
+}
+[data-streamdown="table-wrapper"] > div:first-child:not(.overflow-x-auto) > div > div > button:hover {
+  background: #f1f5f9;
+}
+.copilotKitAssistantMessage [data-streamdown="code-block"] pre,
+.copilotKitAssistantMessage pre:has(> code) {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  margin: 0 !important;
+  border-radius: 0 0 8px 8px !important;
+  padding: 10px 12px !important;
+  font-size: 0.78rem !important;
+  line-height: 1.5 !important;
+  /* Wrap long lines (single-line SQL queries especially) instead of
+   * forcing a horizontal scrollbar that hides content past the panel
+   * edge. `break-spaces` keeps indentation when wrapping inside a
+   * pre-wrap block. */
+  white-space: pre-wrap !important;
+  word-break: break-word !important;
+  overflow-wrap: anywhere !important;
+}
+.copilotKitAssistantMessage [data-streamdown="code-block"] pre code,
+.copilotKitAssistantMessage [data-streamdown="code-block"] pre code span {
+  white-space: inherit !important;
+  word-break: inherit !important;
+  overflow-wrap: inherit !important;
+}
+
+/* Assistant text: restore margins so paragraphs / lists don't collapse
+ * into a wall of text. v2 wraps content in `cpk:prose` which already
+ * styles markdown OK, but our welcome message has explicit \n that v2's
+ * remark-gfm collapses unless we restore line-spacing on paragraphs. */
+[data-testid="copilot-assistant-message"] p {
+  margin: 0 0 0.6rem;
+  line-height: 1.55;
+}
+[data-testid="copilot-assistant-message"] ul,
+[data-testid="copilot-assistant-message"] ol {
+  margin: 0 0 0.6rem;
+  padding-left: 1.4rem;
+}
+[data-testid="copilot-assistant-message"] li {
+  margin: 0.15rem 0;
+}
+
+/* Pad the bottom edge of the input pill so the toolbar row (which contains
+ * the send button + streaming dot) doesn't kiss the rounded border. Also
+ * pull the send-button wrapper inward so its 10px right margin is absorbed
+ * by the new padding instead of pushing past the border. */
+[data-testid="copilot-chat-input"] {
+  padding: 14px 6px 14px 12px;
+  margin: 8px 0 12px;
+}
+
+/* The input pill is `width: 100%` of its wrapper, so its own margin can't
+ * inset it from the panel edges — apply horizontal padding to the overlay
+ * itself. The overlay spans the full chat panel width, so this is what
+ * actually keeps the pill (and the disclaimer below it) off the screen
+ * border on the right and the panel border on the left. Also paint a
+ * solid backdrop so messages don't scroll visibly *behind* the pill. */
+[data-testid="copilot-input-overlay"] {
+  background: #ffffff;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+/* Inner textarea inherits the pill's rounded shape so its caret area /
+ * focus / scrollbar background never paint a rectangle inside the pill. */
+[data-testid="copilot-chat-textarea"] {
+  border-radius: 24px !important;
+  border: none !important;
+  outline: none !important;
+}
+
+/* "AI can make mistakes…" disclaimer — v2 emits it as the last child of
+ * the [data-copilotkit] input wrapper with no testid. Push it off the
+ * panel's bottom edge so it's not flush with the border. */
+[data-copilotkit] > div:last-child:not(:first-child) {
+  padding-bottom: 16px;
+}
+*:has(> [data-testid="copilot-send-button"]) {
+  margin-right: 0 !important;
+}
+
+/* Send button itself — make it a primary-action dark pill that lights up
+ * when there's text. */
+[data-testid="copilot-send-button"] {
+  background: #1c1c1c !important;
+  color: #ffffff !important;
+  border-radius: 9999px !important;
+  width: 32px !important;
+  height: 32px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: background 0.15s, transform 0.15s !important;
+}
+[data-testid="copilot-send-button"]:hover:not([disabled]) {
+  background: #404040 !important;
+  transform: scale(1.05);
+}
+[data-testid="copilot-send-button"][disabled] {
+  background: #e5e7eb !important;
+  color: #9ca3af !important;
+  cursor: default !important;
+}
+[data-testid="copilot-send-button"] svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+
+.sidebar {
+  width: 240px;
+  background: #ffffff;
+  border-right: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.sidebar-header {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.sidebar-header h1 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #111827;
+  margin-bottom: 0.25rem;
+}
+
+.sidebar-header p {
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.sidebar-content {
+  flex: 1;
+  padding: 0.75rem;
+}
+
+.sidebar-section {
+  margin-bottom: 1.25rem;
+}
+
+.sidebar-section h2 {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #6b7280;
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0 0.25rem;
+}
+
+.sidebar-button {
+  width: 100%;
+  text-align: left;
+  padding: 0.55rem 0.75rem;
+  margin-bottom: 0.25rem;
+  background: #f8f9fa;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  color: #374151;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sidebar-button:hover {
+  background: #e3f2fd;
+  border-color: #90caf9;
+  color: #1565c0;
+}
+
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.chat-header {
+  padding: 0.85rem 1.5rem;
+  background: #ffffff;
+  border-bottom: 1px solid #e5e7eb;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+}
+
+.chat-header h1 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #111827;
+  margin: 0;
+}
+
+.dashboard-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.25rem 1.5rem;
+  background: #f8f9fa;
+}
+
+.sidebar-button.active {
+  background: #e3f2fd;
+  border-color: #90caf9;
+  color: #1565c0;
+  font-weight: 600;
+}
+
+.agent-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: #dbeafe;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  color: #1e40af;
+}
+
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.5rem;
+  background: #f9fafb;
+}
+
+.message {
+  margin-bottom: 1.5rem;
+  display: flex;
+  gap: 1rem;
+}
+
+.message-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.message-user .message-avatar {
+  background: #3b82f6;
+  color: #ffffff;
+}
+
+.message-assistant .message-avatar {
+  background: #10b981;
+  color: #ffffff;
+}
+
+.message-content {
+  flex: 1;
+  max-width: 100%;
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 1rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+
+.message-text {
+  color: #374151;
+  line-height: 1.6;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  max-width: 100%;
+}
+
+.message-text ul,
+.message-text ol {
+  margin: 0.5rem 0;
+  padding-left: 1.5rem;
+}
+
+.message-text li {
+  margin: 0.25rem 0;
+}
+
+.message-text h1,
+.message-text h2,
+.message-text h3,
+.message-text h4,
+.message-text h5,
+.message-text h6 {
+  margin: 1rem 0 0.5rem 0;
+  font-weight: 600;
+}
+
+.message-text h1 { font-size: 1.5rem; }
+.message-text h2 { font-size: 1.25rem; }
+.message-text h3 { font-size: 1.1rem; }
+
+.message-text p {
+  margin: 0.5rem 0;
+}
+
+.message-text table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-size: 0.875rem;
+}
+
+.message-text table th,
+.message-text table td {
+  padding: 0.75rem;
+  text-align: left;
+  border: 1px solid #e5e7eb;
+}
+
+.message-text table th {
+  background: #f9fafb;
+  font-weight: 600;
+  color: #374151;
+}
+
+.message-text table tr:nth-child(even) {
+  background: #f9fafb;
+}
+
+.message-text table tr:hover {
+  background: #f3f4f6;
+}
+
+.message-text pre {
+  background: #f3f4f6;
+  padding: 1rem;
+  border-radius: 8px;
+  overflow-x: auto;
+  margin: 0.5rem 0;
+  max-width: 100%;
+}
+
+.message-text code {
+  background: #f3f4f6;
+  padding: 0.2rem 0.4rem;
+  border-radius: 4px;
+  font-family: 'Courier New', monospace;
+  font-size: 0.875rem;
+  word-break: break-all;
+}
+
+.tools-used {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e5e7eb;
+}
+
+.tools-used h3 {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #6b7280;
+  margin-bottom: 0.5rem;
+}
+
+.tool-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  background: #f9fafb;
+  border-radius: 6px;
+  margin-bottom: 0.25rem;
+  font-size: 0.875rem;
+  color: #4b5563;
+}
+
+.chat-input-container {
+  padding: 1rem 1.5rem;
+  background: #ffffff;
+  border-top: 1px solid #e5e7eb;
+}
+
+.chat-input-wrapper {
+  display: flex;
+  gap: 0.75rem;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.chat-input {
+  flex: 1;
+  padding: 0.75rem 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 1rem;
+  font-family: inherit;
+  resize: none;
+  min-height: 44px;
+  max-height: 200px;
+}
+
+.chat-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.send-button {
+  padding: 0.75rem 1.5rem;
+  background: #3b82f6;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.send-button:hover:not(:disabled) {
+  background: #2563eb;
+}
+
+.send-button:disabled {
+  background: #9ca3af;
+  cursor: not-allowed;
+}
+
+.loading-spinner {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-color-scheme: light) {
+  .chat-header {
+    background: #ffffff;
+  }
+  
+  .chat-messages {
+    background: #f9fafb;
+  }
+  
+  .message-content {
+    background: #ffffff;
+  }
+}
+
+.message-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.message-tab {
+  padding: 0.5rem 1rem;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: #6b7280;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.message-tab:hover {
+  color: #374151;
+}
+
+.message-tab.active {
+  color: #3b82f6;
+  border-bottom-color: #3b82f6;
+}
+
+.html-preview {
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 1rem;
+  background: #ffffff;
+  max-height: 600px;
+  overflow: auto;
+}
+
+.raw-content {
+  background: #f3f4f6;
+  padding: 1rem;
+  border-radius: 8px;
+  overflow-x: auto;
+  font-family: 'Courier New', monospace;
+  font-size: 0.875rem;
+  white-space: pre-wrap;
+  word-break: break-all;
+  max-height: 600px;
+  overflow-y: auto;
+  color: #1f2937;
+}
+
