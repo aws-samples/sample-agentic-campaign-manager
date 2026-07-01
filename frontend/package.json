@@ -18,9 +18,9 @@
     "oidc-client-ts": "^3.1.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "react-vega": "^7.7.1",
-    "vega": "^5.33.1",
-    "vega-lite": "^5.23.0",
+    "react-vega": "^8.0.0",
+    "vega": "^6.2.0",
+    "vega-lite": "^6.4.3",
     "zod": "^4.4.3"
   },
   "devDependencies": {
